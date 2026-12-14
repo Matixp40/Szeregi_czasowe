@@ -1,0 +1,213 @@
+---
+title: "Untitled"
+author: "Mateusz Draus"
+date: "2025-04-10"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r}
+getwd()
+```
+```{r}
+install.packages("lubridate")
+```
+```{r}
+setwd("C:/Users/mati_/OneDrive/Dokumenty/szeregi czasowe")
+library(dplyr)
+##library(ggplot2)
+library(lubridate)
+#install.packages("xts")
+library(zoo)
+library(xts)
+library(forecast)
+```
+
+Przygotowanie danych
+```{r}
+globalnat <- read.csv("GlobalTemperatures.csv")
+globalnat <- as.data.frame(globalnat)
+globalnatts <- ts(globalnat)
+min_data <- as.Date('1900-01-01')
+dane_do_projektu <- globalnat %>% filter(globalnat$dt > min_data)
+dane_do_projektu
+dane <- dane_do_projektu[,c(2,3)]
+
+dane_NA <- na.omit(dane)
+str(dane)
+dane$dt <- as.Date(dane$dt, format = "%Y-%m-%d")
+
+dane_xts <- xts(dane$LandAverageTemperature, order.by = dane$dt)
+plot(dane_xts)
+dane_ts <- ts(dane$LandAverageTemperature, start = c(1900,1),frequency =12)
+
+```
+
+```{r}
+dane1900 <- window(dane_ts,start = c(1900,1),end =c(1940,1))
+dane1940 <- window(dane_ts,start = c(1940,1),end = c(1980,1))
+dane1980 <- window(dane_ts, start = c(1980,1))
+
+par(mfrow = c(3,1))
+plot(dane1900)
+plot(dane1940)
+plot(dane1980)
+```
+
+```{r}
+plot(as.Date(dane_do_projektu$dt), dane_do_projektu$LandAverageTemperature, 
+    type = "l",          # "l" = linia ciągła
+     col = "blue",        # Kolor linii
+     lwd = 2,             # Grubość linii
+     main = "Średnia temperatura lądowa w latach",
+     xlab = "Data",
+     ylab = "Temperatura (°C)") 
+```
+
+```{r}
+ data("dane_do_projektu")
+str(dane_do_projektu)
+class(dane_do_projektu)
+is.ts(dane_do_projektu)
+dane_do_projektu_ts <- as.ts(dane_do_projektu_1)
+
+```
+
+```{r}
+d=0.15
+plot(dane_xts, main ="Wykres temepratur z ostatnich 115 lat")
+abline(a=7,b=5,lty=3,lwd=3,col="cyan")
+
+
+```
+```{r}
+library(lattice)
+xyplot(dane_ts,cut =list(number =4, overlap =0.1))
+```
+```{r}
+monthplot(dane_ts)
+```
+
+```{r}
+boxplot(dane_ts ~ cycle(dane_ts))
+```
+
+```{r}
+#install.packages("forecast")
+library(forecast)
+seasonplot(dane_ts,
+           col=rainbow(12))
+```
+```{r}
+lag.plot(dane_ts, lags=12, do.lines = FALSE)
+```
+```{r}
+deco <- decompose(dane_ts)
+plot(deco)
+plot(deco$trend)
+plot(deco$seasonal)
+plot(deco$random)
+plot(deco$figure)
+plot(deco$type)
+```
+LAB 3
+```{r}
+acf(dane_ts, lag.max = 100)
+pacf(dane_ts, lag.max = 100)
+```
+```{r}
+tsdisplay(dane_ts)
+```
+```{r}
+plot(deco)
+```
+Korekty kalendarzowe
+```{r}
+install.packages("forecast")
+library(forecast)
+srednia <- 365.25/12
+dni_mies <- monthdays(dane_ts)
+dni_mies
+daneMLA <- dane_ts/dni_mies*srednia
+
+ts.plot(dane, daneMLA, 
+        col =c("red","blue"),lty =c(1,2))
+```
+
+```{r}
+daneD <- decompose(dane_ts)
+daneMLAD <- decompose(daneMLA)
+
+par(las = 2)
+barplot((rbind(daneD$figure,daneMLAD$figure)),
+        beside = TRUE,
+        legend.text =c("oryginalne","MLA"),
+        names.arg = month.name
+        )
+```
+Transformacja Boxa Coxa
+```{r}
+plot(dane1980)
+dane1980Sqrt <- BoxCox(dane1980,lambda = 0)
+dane1980log <- BoxCox(dane1980,lambda = 0.5)
+plot(dane1980Sqrt)
+plot(dane1980log)
+```
+Różnicowwanie
+```{r}
+#install.packages('expsmooth')
+library(expsmooth)
+tsdisplay(dane1980)
+
+```
+
+```{r}
+dane_ts_DIFF <- diff(dane1980)
+tsdisplay(dane_ts_DIFF)
+```
+Różnicowanie z opóźnieniem sezonowym
+```{r}
+dane1980difflag <- diff(dane1980, LAG=12)
+tsdisplay(dane1980difflag)
+
+```
+
+
+```{r}
+rhino_ts <- as.ts(cod_rhino)
+decompose(rhino_ts)
+```
+
+```{r}
+library(dplyr)
+library(ggplot2)
+library(lubridate)
+
+racist_rhino <- read.csv("northern-white-rhinos.csv")
+
+cod_rhino <- subset(racist_rhino, Code == "COD")
+
+names(cod_rhino)
+
+
+plot(cod_rhino$Year,
+     cod_rhino$Northern.White.Rhino.population..AfRSG...other.sources..2019.,
+     main = "Populacja północnych białych nosorożców w DR Konga",
+     xlab = "Rok", 
+     ylab = "Populacja",
+     type = "b", col = "darkgreen", pch = 19)
+```
+
+```{r}
+bison <-read_csv("elk_island_np_grassland_forest_ungulate_population_1906-2017_data-1.csv")
+```
+```{r}
+plot(bison$`Adult male count`,bison$`Population year`,
+     main = "Populacja północnych białych nosorożców w DR Konga",
+     xlab = "Rok", 
+     ylab = "Populacja",
+     type = "b", col = "darkgreen", pch = 19)
+```
